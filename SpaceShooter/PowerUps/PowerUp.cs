@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework.Graphics;
+﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using SpaceShooter.Objects;
 using System;
 using System.Collections.Generic;
@@ -16,5 +17,13 @@ namespace SpaceShooter.PowerUps
         public abstract string Beskrivning { get; }
         public abstract void Apply(Player player);
         public abstract bool Buy(Player player);
+
+        public virtual void Update(GameWindow window)
+        {
+            vector.Y += speed.Y;
+            
+            if (vector.Y > window.ClientBounds.Height)
+                isAlive = false;
+        }
     }
 }

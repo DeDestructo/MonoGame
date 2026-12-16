@@ -8,7 +8,7 @@ using System;
 using System.Threading.Tasks;
 using System.Linq;
 using SpaceShooter.Objects;
-using System.IO;
+using SpaceShooter.PowerUps;
 using System.Diagnostics;
 
 
@@ -16,16 +16,21 @@ namespace SpaceShooter
 {
     internal static class GameElements
     {
+        static PowerUp activePowerUp;
+        static bool isPowerUpMenuOpen = false;
+        static KeyboardState previousKeyboardState;
+        static bool showNotEnoughPoints = false;
         static Background background;
         static Player player;
         static List<Enemy> enemies;
         static List<GoldCoin> goldCoins;
-        static Task<List<TopPlayer>> topPlayersRequest;
         static List<TopPlayer> topPlayers;
+        static List<PowerUp> powerUps;
         static PrintText printText;
         static Texture2D goldCoinSprite;
         static Texture2D enemyMineSprite;
         static Texture2D enemyTripodSprite;
+        static Texture2D powerupCrateSprite;
 
         public enum State { Menu, Run, HighScore, Quit };
 
@@ -36,6 +41,7 @@ namespace SpaceShooter
             // TODO: Add your initialization logic here
             goldCoins = new List<GoldCoin>();
             enemies = new List<Enemy>();
+            powerUps = new List<PowerUp>();
 
             Player.PlayerHit += HandlePlayerHit;
         }
@@ -64,10 +70,9 @@ namespace SpaceShooter
             goldCoinSprite = content.Load<Texture2D>("images/powerups/coin");
             enemyMineSprite = content.Load<Texture2D>("images/enemy/mine");
             enemyTripodSprite = content.Load<Texture2D>("images/enemy/tripod");
+            powerupCrateSprite = content.Load<Texture2D>("images/powerups/crate");
 
             printText = new PrintText(content.Load<SpriteFont>("myFont"));
-
-            topPlayersRequest = HighScoreAPI.GetHighScoresAsync();
         }
 
         private static void Reset(GameWindow window, ContentManager content)
@@ -81,6 +86,40 @@ namespace SpaceShooter
 
         public static State RunUpdate(ContentManager contentManager, GameWindow window, GameTime gameTime)
         {
+            KeyboardState keyboardState = Keyboard.GetState();
+
+            bool pressedY = keyboardState.IsKeyDown(Keys.Y) &&
+                            previousKeyboardState.IsKeyUp(Keys.Y);
+
+            bool pressedN = keyboardState.IsKeyDown(Keys.N) &&
+                            previousKeyboardState.IsKeyUp(Keys.N);
+
+            previousKeyboardState = keyboardState;
+
+            if (isPowerUpMenuOpen)
+            {
+                if (pressedY)
+                {
+                    if (activePowerUp.Buy(player))
+                    {
+                        activePowerUp = null;
+                        isPowerUpMenuOpen = false;
+                    }
+                    else
+                    {
+                        showNotEnoughPoints = true;
+                    }
+                }
+                else if (pressedN)
+                {
+                    activePowerUp = null;
+                    isPowerUpMenuOpen = false;
+                    showNotEnoughPoints = false;
+                }
+
+                return State.Run;
+            }
+
             player.Update(window, gameTime);
 
             foreach (Enemy enemy in enemies.ToList())
@@ -113,10 +152,11 @@ namespace SpaceShooter
             Random random = new Random();
 
             // STYR CHANS FÖR DE OLIKA SAKERNA ATT SPAWNA (DYKA UPP)
-            int newCoin = random.Next(1, 200); // 1 i 200 varje 1/60 sekund att ett guldmynt spawnar (dyker upp)
-            int newMineEnemy = random.Next(1, 170); // 1 i 170 varje 1/60 sekund att en min spawnar (dyker upp)
-            int newTripodEnemy = random.Next(1, 200); // 1 i 200 varje 1/60 sekund att en "tripod" spawnar (dyker upp)
-            int newSmartTripodEnemy = random.Next(1, 250); // 1 i 200 varje 1/60 sekund att en smart "tripod" spawnar (dyker upp) (en tripod som följer spelarens X koordinat)
+            int newCoin = random.Next(1, 201); // 1 i 200 varje 1/60 sekund att ett guldmynt spawnar (dyker upp)
+            int newMineEnemy = random.Next(1, 171); // 1 i 170 varje 1/60 sekund att en min spawnar (dyker upp)
+            int newTripodEnemy = random.Next(1, 201); // 1 i 200 varje 1/60 sekund att en "tripod" spawnar (dyker upp)
+            int newSmartTripodEnemy = random.Next(1, 251); // 1 i 200 varje 1/60 sekund att en smart "tripod" spawnar (dyker upp) (en tripod som följer spelarens X koordinat)
+            int newPowerupCrate = random.Next(1, 301); // du fattar redan
 
 
             // LOGIKEN FÖR HUR DE SPAWNAR (DYKER UPP)
@@ -152,6 +192,25 @@ namespace SpaceShooter
                 goldCoins.Add(new GoldCoin(goldCoinSprite, rndX, rndY, gameTime));
             }
 
+            if (newPowerupCrate == 1)
+            {
+                if (powerUps.Count < 1)
+                {
+                    int rndX = random.Next(0, window.ClientBounds.Width - powerupCrateSprite.Width);
+
+                    int randomPowerup = random.Next(1, 3);
+
+                    if (randomPowerup == 1)
+                    {
+                        powerUps.Add(new MerHealthPointsPowerup(powerupCrateSprite, rndX, -powerupCrateSprite.Height, 0, 3));
+                    }
+                    else
+                    {
+                        powerUps.Add(new LägreCooldownPowerup(powerupCrateSprite, rndX, -powerupCrateSprite.Height, 0, 3));
+                    }
+                }
+            }
+
             // KOLLA OM SPELAREN TOG UPP MYNTET ELLER OM TIMERN ÄR SLUT (MYNTET FÖRSVINNER EFTER 5 SEKUNDER)
             foreach (GoldCoin gc in goldCoins.ToList())
             {
@@ -170,6 +229,25 @@ namespace SpaceShooter
                     goldCoins.Remove(gc);
             }
 
+            foreach (PowerUp powerUp in powerUps.ToList())
+            {
+                if (powerUp.IsAlive)
+                {
+                    powerUp.Update(window);
+
+                    if (player.CheckCollision(powerUp))
+                    {
+                        activePowerUp = powerUp;
+                        isPowerUpMenuOpen = true;
+
+                        powerUps.Remove(powerUp);
+                        break;
+                    }
+                }
+                else
+                    powerUps.Remove(powerUp);
+            }
+
             if (!player.IsAlive)
             {
                 Reset(window, contentManager);
@@ -184,13 +262,40 @@ namespace SpaceShooter
 
             player.Draw(spriteBatch);
 
+            if (isPowerUpMenuOpen)
+            {
+                if (showNotEnoughPoints)
+                {
+                    printText.Print("Inte tillräckligt med poäng", spriteBatch, 100, 250);
+
+                    printText.Print("Tryck pa N för att neka", spriteBatch, 100, 290);
+                }
+                else
+                {
+                    printText.Print(
+                        activePowerUp.Beskrivning,
+                        spriteBatch, 100, 250);
+
+                    printText.Print(
+                        "Kostnad: " + activePowerUp.Kostnad + " poäng",
+                        spriteBatch, 100, 290);
+
+                    printText.Print(
+                        "Tryck på Y för att köpa eller N för att neka",
+                        spriteBatch, 100, 330);
+                }
+            }
+
             foreach (Enemy enemy in enemies.ToList())
                 enemy.Draw(spriteBatch);
 
             foreach (GoldCoin gc in goldCoins.ToList())
                 gc.Draw(spriteBatch);
 
-            printText.Print("points: " + player.Points, spriteBatch, 5, 2);
+            foreach (PowerUp powerUp in powerUps.ToList())
+                powerUp.Draw(spriteBatch);
+
+            printText.Print("poäng: " + player.Points, spriteBatch, 5, 2);
         }
 
         public static State MenuUpdate(GameTime gameTime)
@@ -208,16 +313,6 @@ namespace SpaceShooter
         {
             if (Keyboard.GetState().IsKeyDown(Keys.Escape))
                 return State.Menu;
-
-            if (topPlayersRequest != null && topPlayersRequest.IsCompleted)
-            {
-                if (topPlayersRequest.Status == TaskStatus.RanToCompletion)
-                {
-                    topPlayers = topPlayersRequest.Result;
-                }
-
-                topPlayersRequest = null;
-            }
 
             return State.HighScore;
         }

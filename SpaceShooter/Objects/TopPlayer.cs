@@ -5,9 +5,6 @@ namespace SpaceShooter.Objects
 {
     internal class TopPlayer
     {
-        [JsonPropertyName("id")]
-        public Guid ID { get; set; }
-
         [JsonPropertyName("playerName")]
         public string Name { get; set; }
 

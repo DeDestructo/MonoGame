@@ -9,7 +9,7 @@ namespace SpaceShooter.PowerUps
 {
     internal class MerHealthPointsPowerup : PowerUp
     {
-        private string beskrivning = "Få plus +1 HP. Det låter dig kunna överleva 1 extra slag.";
+        private string beskrivning = "Få plus +1 HP. Det låter dig kunna överleva 1 extra slag. Max HP du kan ha är 6";
         private int kostnad = 10;
 
         public MerHealthPointsPowerup(Texture2D texture, float X, float Y, float speedX, float speedY) : base(texture, X, Y, speedX, speedY)
@@ -34,7 +34,7 @@ namespace SpaceShooter.PowerUps
         {
             if (player.Points >= kostnad)
             {
-                if (player.HealthPoints <= 5)
+                if (player.HealthPoints < 6)
                 {
                     player.Points -= kostnad;
                     Apply(player);
