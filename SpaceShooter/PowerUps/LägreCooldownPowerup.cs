@@ -10,7 +10,7 @@ namespace SpaceShooter.PowerUps
     internal class LägreCooldownPowerup : PowerUp
     {
         private string beskrivning = "Lägre cooldown på skott, du skjuter snabbare.";
-        private int kostnad = 30;
+        private int kostnad = 15;
 
         public LägreCooldownPowerup(Texture2D texture, float X, float Y, float speedX, float speedY) : base(texture, X, Y, speedX, speedY)
         { }

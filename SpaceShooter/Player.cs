@@ -12,7 +12,7 @@ namespace SpaceShooter
         List<Bullet> bullets;
         Texture2D bulletTexture;
         double timeSinceLastBullet = 0;
-        double bulletCooldown = 500;
+        double bulletCooldown = 1000;
         double timeSinceLastHit = 0;
         bool hasIFrames = false;
         int iFrameDuration = 500; 

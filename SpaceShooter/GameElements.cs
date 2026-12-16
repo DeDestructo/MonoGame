@@ -16,6 +16,7 @@ namespace SpaceShooter
 {
     internal static class GameElements
     {
+        static string playerName;
         static PowerUp activePowerUp;
         static bool isPowerUpMenuOpen = false;
         static KeyboardState previousKeyboardState;
@@ -42,6 +43,13 @@ namespace SpaceShooter
             goldCoins = new List<GoldCoin>();
             enemies = new List<Enemy>();
             powerUps = new List<PowerUp>();
+            topPlayers = new List<TopPlayer>();
+            playerName = Highscore.GetPlayerName();
+
+            if (playerName == null)
+            {
+                Environment.Exit(0);
+            }
 
             Player.PlayerHit += HandlePlayerHit;
         }
@@ -250,6 +258,7 @@ namespace SpaceShooter
 
             if (!player.IsAlive)
             {
+                Highscore.CheckHighscore(playerName, player.Points);
                 Reset(window, contentManager);
                 return State.Menu;
             }
@@ -327,8 +336,9 @@ namespace SpaceShooter
 
             if (topPlayers != null)
             {
+                topPlayers = Highscore.Get();
                 int i = 1;
-                foreach (TopPlayer player in topPlayers)
+                foreach (TopPlayer player in topPlayers.Take(5))
                 {
                     string text = i++ + ". " + player.Name + " - " + player.Score;
 
