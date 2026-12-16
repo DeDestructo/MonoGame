@@ -51,6 +51,10 @@ namespace SpaceShooter
                     this.Exit();
                     break;
 
+                case GameElements.State.GameOver:
+                    GameElements.currentState = GameElements.GameOverUpdate();
+                    break;
+
                 default:    // Menyn
                     GameElements.currentState = GameElements.MenuUpdate(gameTime);
                     break;
@@ -77,6 +81,10 @@ namespace SpaceShooter
 
                 case GameElements.State.Quit:       // Avsluta
                     this.Exit();
+                    break;
+
+                case GameElements.State.GameOver:
+                    GameElements.GameOverDraw(_spriteBatch);
                     break;
 
                 default:    // Menyn

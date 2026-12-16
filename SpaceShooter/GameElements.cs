@@ -1,21 +1,25 @@
-﻿using Microsoft.Xna.Framework;
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using SpaceShooter.Enemies;
-using System.Collections.Generic;
-using System;
-using System.Threading.Tasks;
-using System.Linq;
 using SpaceShooter.Objects;
 using SpaceShooter.PowerUps;
-using System.Diagnostics;
-
 
 namespace SpaceShooter
 {
     internal static class GameElements
     {
+        static WaveManager waveManager = new WaveManager();
+        static Random random = new Random();
+        static int maxActiveEnemies = 5;
+        static Dictionary<EnemyType, int> remainingEnemies;
+        static int finalScore;
         static string playerName;
         static PowerUp activePowerUp;
         static bool isPowerUpMenuOpen = false;
@@ -33,13 +37,11 @@ namespace SpaceShooter
         static Texture2D enemyTripodSprite;
         static Texture2D powerupCrateSprite;
 
-        public enum State { Menu, Run, HighScore, Quit };
+        public enum State { Menu, Run, HighScore, Quit, GameOver };
 
         public static State currentState;
-
         public static void Initialize()
         {
-            // TODO: Add your initialization logic here
             goldCoins = new List<GoldCoin>();
             enemies = new List<Enemy>();
             powerUps = new List<PowerUp>();
@@ -47,11 +49,11 @@ namespace SpaceShooter
             playerName = Highscore.GetPlayerName();
 
             if (playerName == null)
-            {
                 Environment.Exit(0);
-            }
 
             Player.PlayerHit += HandlePlayerHit;
+
+            StartWave();
         }
 
         private static void HandlePlayerHit()
@@ -87,7 +89,77 @@ namespace SpaceShooter
         {
             player.Reset(380, 400, 5.5f, 4.0f);
 
+            goldCoins.Clear();
+            powerUps.Clear();
+
+            waveManager = new WaveManager();
+            StartWave();
+
+            activePowerUp = null;
+            isPowerUpMenuOpen = false;
+            showNotEnoughPoints = false;
+
             enemies.Clear();
+        }
+
+        static void StartWave()
+        {
+            remainingEnemies = waveManager.GetWaveConfiguration();
+        }
+
+        static void SpawnEnemies(GameWindow window)
+        {
+            if (enemies.Count >= maxActiveEnemies)
+                return;
+
+            var availableTypes = remainingEnemies
+                .Where(e => e.Value > 0)
+                .Select(e => e.Key)
+                .ToList();
+
+            if (availableTypes.Count == 0)
+                return;
+
+            EnemyType selectedType =
+                availableTypes[random.Next(availableTypes.Count)];
+
+            switch (selectedType)
+            {
+                case EnemyType.Mine:
+                    {
+                        int rndX = random.Next(
+                            0, window.ClientBounds.Width - enemyMineSprite.Width);
+
+                        enemies.Add(new Mine(
+                            enemyMineSprite, rndX, -enemyMineSprite.Height));
+                        break;
+                    }
+
+                case EnemyType.Tripod:
+                    {
+                        int rndX = random.Next(
+                            0, window.ClientBounds.Width - enemyTripodSprite.Width);
+
+                        enemies.Add(new Tripod(
+                            enemyTripodSprite, rndX, -enemyTripodSprite.Height));
+                        break;
+                    }
+
+                case EnemyType.SmartTripod:
+                    {
+                        int rndX = random.Next(
+                            0, window.ClientBounds.Width - enemyTripodSprite.Width);
+
+                        enemies.Add(new SmartTripod(
+                            enemyTripodSprite, rndX, -enemyTripodSprite.Height, player));
+                        break;
+                    }
+
+                case EnemyType.Boss:
+                    return; 
+            }
+
+            remainingEnemies[selectedType]--;
         }
 
         static Menu menu;
@@ -144,10 +216,14 @@ namespace SpaceShooter
                     {
                         if (bullet.CheckCollision(enemy))
                         {
-                            enemy.IsAlive = false;
-                            player.Points++;
+                            enemy.TakeDamage(1);
 
-                            enemies.Remove(enemy);
+                            if (!enemy.IsAlive)
+                            {
+                                player.Points += enemy.Reward;
+                                enemies.Remove(enemy);
+                                break;
+                            }
                         }
                     }
 
@@ -157,36 +233,13 @@ namespace SpaceShooter
                     enemies.Remove(enemy);
             }
 
-            Random random = new Random();
-
             // STYR CHANS FÖR DE OLIKA SAKERNA ATT SPAWNA (DYKA UPP)
             int newCoin = random.Next(1, 201); // 1 i 200 varje 1/60 sekund att ett guldmynt spawnar (dyker upp)
-            int newMineEnemy = random.Next(1, 171); // 1 i 170 varje 1/60 sekund att en min spawnar (dyker upp)
-            int newTripodEnemy = random.Next(1, 201); // 1 i 200 varje 1/60 sekund att en "tripod" spawnar (dyker upp)
-            int newSmartTripodEnemy = random.Next(1, 251); // 1 i 200 varje 1/60 sekund att en smart "tripod" spawnar (dyker upp) (en tripod som följer spelarens X koordinat)
-            int newPowerupCrate = random.Next(1, 301); // du fattar redan
+            int newPowerupCrate = random.Next(1, 301);
 
-
-            // LOGIKEN FÖR HUR DE SPAWNAR (DYKER UPP)
-            if (newMineEnemy == 1) // 
-            { //
-                int rndX = random.Next(0, window.ClientBounds.Width - enemyMineSprite.Width); // Vart den ska spawna (dyka upp) på X-axeln.  
-                                                                                              //
-                enemies.Add(new Mine(enemyMineSprite, rndX, -enemyMineSprite.Height)); // Lägg till den nya minen lite ovanför spelskärmen, så att det ser ut som att minerna kommer ner från uppifrån.
-            }       //
-
-            if (newTripodEnemy == 1)
+            if (random.Next(1, 171) == 1)
             {
-                int rndX = random.Next(0, window.ClientBounds.Width - enemyTripodSprite.Width); // Kolla rad 89
-
-                enemies.Add(new Tripod(enemyTripodSprite, rndX, -enemyTripodSprite.Height)); // Kolla rad 91
-            }
-
-            if (newSmartTripodEnemy == 1)
-            {
-                int rndX = random.Next(0, window.ClientBounds.Width - enemyTripodSprite.Width);
-
-                enemies.Add(new SmartTripod(enemyTripodSprite, rndX, -enemyTripodSprite.Height, player));
+                SpawnEnemies(window);
             }
 
             if (newCoin == 1)
@@ -258,9 +311,14 @@ namespace SpaceShooter
 
             if (!player.IsAlive)
             {
+                finalScore = player.Points;
+
                 Highscore.CheckHighscore(playerName, player.Points);
+                topPlayers = Highscore.Get();
+
                 Reset(window, contentManager);
-                return State.Menu;
+
+                return State.GameOver;
             }
             return State.Run;
         }
@@ -351,6 +409,59 @@ namespace SpaceShooter
             {
                 printText.Print("Loading...", spriteBatch, 300, y);
             }
+        }
+
+        public static State GameOverUpdate()
+        {
+            KeyboardState keyboardState = Keyboard.GetState();
+
+            bool pressedEnter =
+                keyboardState.IsKeyDown(Keys.Enter) &&
+                previousKeyboardState.IsKeyUp(Keys.Enter);
+
+            bool pressedEscape =
+                keyboardState.IsKeyDown(Keys.Escape) &&
+                previousKeyboardState.IsKeyUp(Keys.Escape);
+
+            previousKeyboardState = keyboardState;
+
+            if (pressedEnter || pressedEscape)
+                return State.Menu;
+
+            return State.GameOver;
+        }
+
+        public static void GameOverDraw(SpriteBatch spriteBatch)
+        {
+            background.Draw(spriteBatch);
+
+            printText.Print("GAME OVER", spriteBatch, 300, 30);
+
+            printText.Print(
+                "Dina poäng: " + finalScore,
+                spriteBatch, 300, 90
+            );
+
+            printText.Print("HIGH SCORES:", spriteBatch, 300, 160);
+
+            topPlayers = Highscore.Get();
+
+            int y = 200;
+            int i = 1;
+
+            foreach (TopPlayer player in topPlayers.Take(5))
+            {
+                string text = i++ + ". " + player.Name + " - " + player.Score;
+
+                printText.Print(text, spriteBatch, 300, y);
+
+                y += 40;
+            }
+
+            printText.Print(
+                "Tryck ENTER eller ESCAPE för att återgå",
+                spriteBatch, 150, 450
+            );
         }
     }
 }

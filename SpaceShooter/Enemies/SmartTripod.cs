@@ -17,6 +17,21 @@ namespace SpaceShooter.Enemies
             this.player = player;
         }
 
+        private int reward = 5;
+        private int hp = 3;
+
+        public override int Reward
+        {
+            get { return reward; }
+            protected set { reward = value; }
+        }
+
+        public override int Hp
+        {
+            get { return hp; }
+            protected set { hp = value; }
+        }
+
         public override void Update(GameWindow window)
         {
             vector.Y += speed.Y * 10;

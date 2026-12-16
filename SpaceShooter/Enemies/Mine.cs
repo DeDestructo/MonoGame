@@ -6,7 +6,23 @@ namespace SpaceShooter.Enemies
 {
     internal class Mine : Enemy
     {
-        public Mine(Texture2D texture, float X, float Y) : base(texture, X, Y, 6f, 1f) { }
+        public Mine(Texture2D texture, float X, float Y) : base(texture, X, Y, 0, 3)
+        {  }
+
+        private int reward = 1;
+        private int hp = 1;
+
+        public override int Reward
+        {
+            get { return reward; } 
+            protected set { reward = value; }
+        }
+
+        public override int Hp
+        {
+            get { return hp; }
+            protected set { hp = value; }
+        }
 
         public override void Update(GameWindow window)
         {
