@@ -47,6 +47,16 @@ namespace SpaceShooter
         {
             List<TopPlayer> highscores = Get();
 
+            TopPlayer existingPlayer = highscores.FirstOrDefault(player => player.Name.Equals(playerName, StringComparison.OrdinalIgnoreCase));
+
+            if (existingPlayer != null)
+            {
+                if (score <= existingPlayer.Score)
+                    return;
+
+                highscores.Remove(existingPlayer);
+            }
+
             TopPlayer newPlayer = new TopPlayer
             {
                 Name = playerName,
@@ -54,7 +64,16 @@ namespace SpaceShooter
                 Date = DateTime.Now
             };
 
-            AddHighscore(newPlayer);
+            highscores.Add(newPlayer);
+
+            highscores = highscores.OrderByDescending(player => player.Score).ToList();
+
+            string json = JsonSerializer.Serialize(highscores, new JsonSerializerOptions
+            {
+                WriteIndented = true
+            });
+
+            File.WriteAllText(filePath, json);
         }
 
         public static string GetPlayerName()

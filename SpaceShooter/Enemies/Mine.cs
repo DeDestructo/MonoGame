@@ -6,7 +6,7 @@ namespace SpaceShooter.Enemies
 {
     internal class Mine : Enemy
     {
-        public Mine(Texture2D texture, float X, float Y) : base(texture, X, Y, 0, 3)
+        public Mine(Texture2D texture, float X, float Y) : base(texture, X, Y, 2, 3)
         {  }
 
         private int reward = 1;

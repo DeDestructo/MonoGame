@@ -1,6 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using SpaceShooter.Enemies;
+using System;
+using System.Collections.Generic;
 using System.Linq;
-using SpaceShooter.Enemies;
 
 namespace SpaceShooter
 {
@@ -32,6 +33,16 @@ namespace SpaceShooter
         public void ResetWave()
         {
             CurrentWave = 1;
+        }
+
+        public int GetSpawnChance()
+        {
+            if (CurrentWave > 3)    // Efter våg 3 ska det alltid returnera 100 (1 av 100 chans)
+            {
+                return 100;
+            }
+
+            return Math.Max(30, 150 - (CurrentWave * 15));
         }
 
         public Dictionary<EnemyType, int> GetWaveConfiguration()
@@ -68,7 +79,7 @@ namespace SpaceShooter
                     { EnemyType.Boss, 1 }
                 },
 
-                _ => new Dictionary<EnemyType, int>()
+                _ => new Dictionary<EnemyType, int>()   // default
             };
         }
     }

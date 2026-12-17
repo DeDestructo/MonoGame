@@ -112,46 +112,36 @@ namespace SpaceShooter
             if (enemies.Count >= maxActiveEnemies)
                 return;
 
-            var availableTypes = remainingEnemies
-                .Where(e => e.Value > 0)
-                .Select(e => e.Key)
-                .ToList();
+            var availableTypes = remainingEnemies.Where(e => e.Value > 0).Select(e => e.Key).ToList();  // Eftersom de finns i key/value pairs, välj de som har en value över 0 (dvs. att det finns enemies kvar att spawnea (att man får spawnea dem)) och sedan välj bara deras EnemyType.
 
             if (availableTypes.Count == 0)
                 return;
 
-            EnemyType selectedType =
-                availableTypes[random.Next(availableTypes.Count)];
+            EnemyType selectedType = availableTypes[random.Next(availableTypes.Count)];
 
             switch (selectedType)
             {
                 case EnemyType.Mine:
                     {
-                        int rndX = random.Next(
-                            0, window.ClientBounds.Width - enemyMineSprite.Width);
+                        int rndX = random.Next(0, window.ClientBounds.Width - enemyMineSprite.Width);
 
-                        enemies.Add(new Mine(
-                            enemyMineSprite, rndX, -enemyMineSprite.Height));
+                        enemies.Add(new Mine(enemyMineSprite, rndX, -enemyMineSprite.Height));
                         break;
                     }
 
                 case EnemyType.Tripod:
                     {
-                        int rndX = random.Next(
-                            0, window.ClientBounds.Width - enemyTripodSprite.Width);
+                        int rndX = random.Next(0, window.ClientBounds.Width - enemyTripodSprite.Width);
 
-                        enemies.Add(new Tripod(
-                            enemyTripodSprite, rndX, -enemyTripodSprite.Height));
+                        enemies.Add(new Tripod(enemyTripodSprite, rndX, -enemyTripodSprite.Height));
                         break;
                     }
 
                 case EnemyType.SmartTripod:
                     {
-                        int rndX = random.Next(
-                            0, window.ClientBounds.Width - enemyTripodSprite.Width);
+                        int rndX = random.Next(0, window.ClientBounds.Width - enemyTripodSprite.Width);
 
-                        enemies.Add(new SmartTripod(
-                            enemyTripodSprite, rndX, -enemyTripodSprite.Height, player));
+                        enemies.Add(new SmartTripod(enemyTripodSprite, rndX, -enemyTripodSprite.Height, player));
                         break;
                     }
 
@@ -168,11 +158,9 @@ namespace SpaceShooter
         {
             KeyboardState keyboardState = Keyboard.GetState();
 
-            bool pressedY = keyboardState.IsKeyDown(Keys.Y) &&
-                            previousKeyboardState.IsKeyUp(Keys.Y);
+            bool pressedY = keyboardState.IsKeyDown(Keys.Y) && previousKeyboardState.IsKeyUp(Keys.Y);
 
-            bool pressedN = keyboardState.IsKeyDown(Keys.N) &&
-                            previousKeyboardState.IsKeyUp(Keys.N);
+            bool pressedN = keyboardState.IsKeyDown(Keys.N) && previousKeyboardState.IsKeyUp(Keys.N);
 
             previousKeyboardState = keyboardState;
 
@@ -212,10 +200,11 @@ namespace SpaceShooter
                     }
 
 
-                    foreach (Bullet bullet in player.Bullets)
+                    foreach (Bullet bullet in player.Bullets.ToList())
                     {
                         if (bullet.CheckCollision(enemy))
                         {
+                            player.Bullets.Remove(bullet);
                             enemy.TakeDamage(1);
 
                             if (!enemy.IsAlive)
@@ -237,9 +226,15 @@ namespace SpaceShooter
             int newCoin = random.Next(1, 201); // 1 i 200 varje 1/60 sekund att ett guldmynt spawnar (dyker upp)
             int newPowerupCrate = random.Next(1, 301);
 
-            if (random.Next(1, 171) == 1)
+            if (random.Next(1, waveManager.GetSpawnChance() + 1) == 1)
             {
                 SpawnEnemies(window);
+            }
+
+            if (waveManager.IsWaveComplete(enemies, remainingEnemies))
+            {
+                waveManager.NextWave();
+                StartWave();
             }
 
             if (newCoin == 1)
@@ -247,7 +242,7 @@ namespace SpaceShooter
                 int rndX = random.Next(0, window.ClientBounds.Width - goldCoinSprite.Width);
                 int rndY = random.Next(0, window.ClientBounds.Height - goldCoinSprite.Height);
 
-                if (rndY < 50)      // för att det ska vara lättare att få de
+                if (rndY < 50)      // för att det ska vara lättare att få de (de kan inte dyka för högt upp
                     rndY += 50;
 
                 goldCoins.Add(new GoldCoin(goldCoinSprite, rndX, rndY, gameTime));
@@ -363,6 +358,10 @@ namespace SpaceShooter
                 powerUp.Draw(spriteBatch);
 
             printText.Print("poäng: " + player.Points, spriteBatch, 5, 2);
+
+            printText.Print("wave: " + waveManager.CurrentWave, spriteBatch, spriteBatch.GraphicsDevice.Viewport.Width - 110, 2);
+
+            printText.Print("HP: " + player.HealthPoints, spriteBatch, 5, 12);
         }
 
         public static State MenuUpdate(GameTime gameTime)
