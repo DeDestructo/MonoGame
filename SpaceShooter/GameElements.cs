@@ -361,7 +361,7 @@ namespace SpaceShooter
 
             printText.Print("wave: " + waveManager.CurrentWave, spriteBatch, spriteBatch.GraphicsDevice.Viewport.Width - 110, 2);
 
-            printText.Print("HP: " + player.HealthPoints, spriteBatch, 5, 12);
+            printText.Print("HP: " + player.HealthPoints, spriteBatch, 5, 17);
         }
 
         public static State MenuUpdate(GameTime gameTime)
